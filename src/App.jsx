@@ -99,7 +99,7 @@ function Hero({ onNavigate }) {
           >
             <div className="profile-glow" />
             <div className="avatar" aria-label="Sriram Bathini profile">
-              <img src="/sriram-bathini.png" alt="Sriram Bathini" width="230" height="290" fetchPriority="high" decoding="async" />
+              <img src={`${import.meta.env.BASE_URL}sriram-bathini.png`} alt="Sriram Bathini" width="230" height="290" fetchPriority="high" decoding="async" />
             </div>
             <div className="profile-card-footer"><span>Currently building</span><strong>Digital products</strong></div>
           </motion.div>
