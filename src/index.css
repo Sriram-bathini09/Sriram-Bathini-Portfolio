@@ -13,7 +13,7 @@
   --muted: #a1a1aa;
   --violet: #9b87ff;
   --cyan: #66d9ef;
-  --max-width: 1180px;
+  --max-width: none;
 }
 
 :root[data-theme='light'] {

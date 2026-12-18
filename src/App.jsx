@@ -11,45 +11,40 @@ const navItems = [
   ['Home', 'home'], ['About', 'about'], ['Skills', 'skills'],
   ['Projects', 'projects'], ['Education', 'education'], ['Contact', 'contact'],
 ]
+const validSections = navItems.map(([, id]) => id)
+const getSectionFromHash = () => {
+  const hash = window.location.hash.slice(1)
+  return validSections.includes(hash) ? hash : 'home'
+}
 
 const reveal = {
   initial: { opacity: 0, y: 28 },
   whileInView: { opacity: 1, y: 0 },
   viewport: { once: true, amount: 0.18 },
-  transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] },
+  transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] },
 }
 
 function MagneticLink({ children, className = '', ...props }) {
-  const [offset, setOffset] = useState({ x: 0, y: 0 })
   return (
-    <motion.a
-      {...props}
-      className={className}
-      animate={offset}
-      transition={{ type: 'spring', stiffness: 180, damping: 16 }}
-      onMouseMove={(event) => {
-        if (window.matchMedia('(pointer: coarse)').matches) return
-        const rect = event.currentTarget.getBoundingClientRect()
-        setOffset({
-          x: (event.clientX - (rect.left + rect.width / 2)) * 0.12,
-          y: (event.clientY - (rect.top + rect.height / 2)) * 0.12,
-        })
-      }}
-      onMouseLeave={() => setOffset({ x: 0, y: 0 })}
-    >
+    <motion.a {...props} className={className} whileHover={{ y: -2 }} transition={{ duration: 0.18 }}>
       {children}
     </motion.a>
   )
 }
 
-function Navbar({ activeSection, theme, onThemeChange }) {
+function Navbar({ activeSection, theme, onThemeChange, onNavigate }) {
   const [open, setOpen] = useState(false)
+  const navigateToSection = (event, id) => {
+    event.preventDefault()
+    setOpen(false)
+    onNavigate(id)
+  }
   return (
     <header className="navbar">
-      <a className="brand" href="#home" aria-label="Go to home"><span className="brand-mark">SB</span><span>Sriram Bathini</span></a>
+      <a className="brand" href="#home" aria-label="Go to home" onClick={(event) => navigateToSection(event, 'home')}><span className="brand-mark">SB</span><span>Sriram Bathini</span></a>
       <nav className={`nav-links ${open ? 'open' : ''}`} aria-label="Primary navigation">
         {navItems.map(([label, id]) => (
-          <a key={id} href={`#${id}`} className={activeSection === id ? 'active' : ''} onClick={() => setOpen(false)}>{label}</a>
+          <a key={id} href={`#${id}`} className={activeSection === id ? 'active' : ''} onClick={(event) => navigateToSection(event, id)}>{label}</a>
         ))}
       </nav>
       <div className="nav-actions">
@@ -65,9 +60,8 @@ function Navbar({ activeSection, theme, onThemeChange }) {
   )
 }
 
-function Hero() {
+function Hero({ onNavigate }) {
   const [roleIndex, setRoleIndex] = useState(0)
-  const [portraitPosition, setPortraitPosition] = useState({ x: 50, y: 35 })
   useEffect(() => {
     const timer = window.setInterval(() => setRoleIndex((value) => (value + 1) % profile.roles.length), 2600)
     return () => window.clearInterval(timer)
@@ -77,7 +71,6 @@ function Hero() {
       <div className="hero-grid">
         <motion.div className="hero-copy" initial={{ opacity: 0, x: -35 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}>
           <div className="status-pill"><span /> Available for opportunities</div>
-          <p className="hero-kicker">Hello, I&apos;m</p>
           <h1>Hi, I&apos;m <span>Sriram Bathini.</span></h1>
           <div className="role-line">
             <AnimatePresence mode="wait">
@@ -89,7 +82,7 @@ function Hero() {
           <h2>Building Digital Experiences with Code &amp; AI.</h2>
           <p className="hero-description">B.Tech graduate focused on building thoughtful web experiences, scalable software, and practical AI-powered solutions.</p>
           <div className="hero-actions">
-            <MagneticLink className="button button-primary" href="#projects">Explore My Work <ArrowDown size={17} /></MagneticLink>
+            <MagneticLink className="button button-primary" href="#projects" onClick={(event) => { event.preventDefault(); onNavigate('projects') }}>Explore My Work <ArrowDown size={17} /></MagneticLink>
             <MagneticLink className="button button-secondary" href={profile.resume} download><Download size={17} /> Download Resume</MagneticLink>
           </div>
           <div className="social-row">
@@ -101,27 +94,13 @@ function Hero() {
           <div className="orbit orbit-one" /><div className="orbit orbit-two" />
           <motion.div
             className="profile-card"
-            animate={{ y: [0, -10, 0] }}
-            transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
-            onMouseMove={(event) => {
-              const rect = event.currentTarget.getBoundingClientRect()
-              setPortraitPosition({
-                x: ((event.clientX - rect.left) / rect.width) * 100,
-                y: ((event.clientY - rect.top) / rect.height) * 100,
-              })
-            }}
-            style={{ '--spot-x': `${portraitPosition.x}%`, '--spot-y': `${portraitPosition.y}%` }}
+            animate={{ y: [0, -5, 0] }}
+            transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
           >
             <div className="profile-glow" />
             <div className="avatar" aria-label="Sriram Bathini profile">
-              <img src="/sriram-bathini.png" alt="Sriram Bathini" />
+              <img src="/sriram-bathini.png" alt="Sriram Bathini" width="230" height="290" fetchPriority="high" decoding="async" />
             </div>
-            <div className="portrait-copy" aria-hidden="true">
-              <span>Building end-to-end products</span>
-              <strong>Full Stack Developer</strong>
-            </div>
-            <div className="code-chip chip-one"><Code2 size={15} /> .tsx</div>
-            <div className="code-chip chip-two"><Sparkles size={15} /> AI</div>
             <div className="profile-card-footer"><span>Currently building</span><strong>Digital products</strong></div>
           </motion.div>
         </motion.div>
@@ -133,7 +112,7 @@ function Hero() {
 function About() {
   return (
     <section className="section" id="about">
-      <motion.div {...reveal} className="section-heading"><p className="eyebrow">01 / About</p><h2>Engineer by curiosity.<br /><span>Builder by mindset.</span></h2></motion.div>
+      <motion.div {...reveal} className="section-heading"><h2>Engineer by curiosity.<br /><span>Builder by mindset.</span></h2></motion.div>
       <div className="about-grid">
         <motion.div {...reveal} className="about-copy glass-card">
           <p>I&apos;m Sriram Bathini, a B.Tech graduate with a strong interest in creating reliable software experiences across the frontend and backend.</p>
@@ -154,7 +133,7 @@ function About() {
 function Skills() {
   return (
     <section className="section" id="skills">
-      <motion.div {...reveal} className="section-heading"><p className="eyebrow">02 / Skills</p><h2>Tools I use to build,<br /><span>test, and improve.</span></h2></motion.div>
+      <motion.div {...reveal} className="section-heading"><h2>Tools I use to build,<br /><span>test, and improve.</span></h2></motion.div>
       <div className="skills-grid">
         {skillGroups.map((group, index) => (
           <motion.article key={group.category} {...reveal} transition={{ ...reveal.transition, delay: index * 0.07 }} className={`skill-card accent-${group.accent}`}>
@@ -195,7 +174,7 @@ function ProjectCard({ project, index }) {
 function Projects() {
   return (
     <section className="section" id="projects">
-      <motion.div {...reveal} className="section-heading project-heading"><div><p className="eyebrow">03 / Projects</p><h2>Selected work,<br /><span>built with intent.</span></h2></div><p>Practical applications focused on usability, functionality, and real-world workflows.</p></motion.div>
+      <motion.div {...reveal} className="section-heading project-heading"><div><h2>Selected work,<br /><span>built with intent.</span></h2></div><p>Practical applications focused on usability, functionality, and real-world workflows.</p></motion.div>
       <div className="projects-grid">{projects.map((project, index) => <ProjectCard key={project.title} project={project} index={index} />)}</div>
     </section>
   )
@@ -208,7 +187,7 @@ function Education() {
   ]
   return (
     <section className="section" id="education">
-      <motion.div {...reveal} className="section-heading"><p className="eyebrow">04 / Journey</p><h2>Learning, building,<br /><span>and evolving.</span></h2></motion.div>
+      <motion.div {...reveal} className="section-heading"><h2>Learning, building,<br /><span>and evolving.</span></h2></motion.div>
       <div className="timeline">
         {timeline.map((item, index) => {
           const Icon = item.icon
@@ -225,12 +204,25 @@ function Education() {
 
 function Contact() {
   const [sent, setSent] = useState(false)
-  const handleSubmit = (event) => { event.preventDefault(); setSent(true); event.currentTarget.reset() }
+  const handleSubmit = (event) => {
+    event.preventDefault()
+    const form = event.currentTarget
+    const formData = new FormData(form)
+    const name = String(formData.get('name') || '').trim()
+    const email = String(formData.get('email') || '').trim()
+    const message = String(formData.get('message') || '').trim()
+    const subject = encodeURIComponent(`Portfolio message from ${name}`)
+    const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`)
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(profile.email)}&su=${subject}&body=${body}`
+
+    window.open(gmailUrl, '_blank', 'noopener,noreferrer')
+    setSent(true)
+  }
   return (
     <section className="section" id="contact">
       <motion.div {...reveal} className="contact-card">
         <div className="contact-copy">
-          <p className="eyebrow">05 / Contact</p><h2>Have an opportunity or an interesting project?</h2><p>Let&apos;s connect and build something amazing.</p>
+          <h2>Have an opportunity or an interesting project?</h2><p>Let&apos;s connect and build something amazing.</p>
           <div className="contact-links">
             <a href={`mailto:${profile.email}`}><Mail size={18} /> {profile.email}</a>
             <a href={profile.linkedin} target="_blank" rel="noopener noreferrer"><BriefcaseBusiness size={18} /> LinkedIn</a>
@@ -241,7 +233,7 @@ function Contact() {
           <label>Name<input name="name" required placeholder="Your name" /></label>
           <label>Email<input name="email" type="email" required placeholder="you@example.com" /></label>
           <label>Message<textarea name="message" required rows="4" placeholder="Tell me about your project..." /></label>
-          <motion.button whileTap={{ scale: 0.97 }} type="submit" className="button button-primary">{sent ? 'Message noted' : 'Send Message'} <Send size={17} /></motion.button>
+          <motion.button whileTap={{ scale: 0.97 }} type="submit" className="button button-primary">{sent ? 'Gmail opened' : 'Send Message'} <Send size={17} /></motion.button>
         </form>
       </motion.div>
     </section>
@@ -295,19 +287,47 @@ function PortfolioAssistant() {
 }
 
 function App() {
-  const [activeSection, setActiveSection] = useState('home')
+  const [activeSection, setActiveSection] = useState(getSectionFromHash)
   const [loaded, setLoaded] = useState(false)
   const [theme, setTheme] = useState(() => localStorage.getItem('portfolio-theme') || 'dark')
   const { scrollYProgress } = useScroll()
   const progress = useSpring(scrollYProgress, { stiffness: 100, damping: 25 })
+  const navigateToSection = (id) => {
+    if (!validSections.includes(id)) return
+    setActiveSection(id)
+    window.history.pushState(null, '', `#${id}`)
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
   useEffect(() => {
-    const timer = window.setTimeout(() => setLoaded(true), 700)
+    const timer = window.setTimeout(() => setLoaded(true), 350)
+    const initialHash = window.location.hash.slice(1)
+    if (validSections.includes(initialHash)) {
+      window.requestAnimationFrame(() => {
+        document.getElementById(initialHash)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    }
+    const syncFromLocation = () => {
+      const nextSection = getSectionFromHash()
+      setActiveSection(nextSection)
+      document.getElementById(nextSection)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+    window.addEventListener('hashchange', syncFromLocation)
+    window.addEventListener('popstate', syncFromLocation)
+
     const observer = new IntersectionObserver((entries) => {
-      const visible = entries.filter((entry) => entry.isIntersecting)
+      const visible = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)
       if (visible[0]) setActiveSection(visible[0].target.id)
-    }, { rootMargin: '-35% 0px -55%', threshold: 0 })
+    }, { rootMargin: '-20% 0px -55%', threshold: [0, 0.15, 0.35] })
     document.querySelectorAll('section[id]').forEach((section) => observer.observe(section))
-    return () => { window.clearTimeout(timer); observer.disconnect() }
+
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('hashchange', syncFromLocation)
+      window.removeEventListener('popstate', syncFromLocation)
+      observer.disconnect()
+    }
   }, [])
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -318,8 +338,20 @@ function App() {
       <motion.div className="scroll-progress" style={{ scaleX: progress }} />
       <AnimatePresence>{!loaded && <motion.div className="loader" exit={{ opacity: 0 }} transition={{ duration: 0.45 }}><motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}><span>SG</span><i /></motion.div></motion.div>}</AnimatePresence>
       <div className="ambient ambient-one" /><div className="ambient ambient-two" />
-      <Navbar activeSection={activeSection} theme={theme} onThemeChange={() => setTheme((value) => value === 'dark' ? 'light' : 'dark')} />
-      <main><Hero /><About /><Skills /><Projects /><Education /><Contact /></main>
+      <Navbar
+        activeSection={activeSection}
+        theme={theme}
+        onNavigate={navigateToSection}
+        onThemeChange={() => setTheme((value) => value === 'dark' ? 'light' : 'dark')}
+      />
+      <main>
+        <Hero onNavigate={navigateToSection} />
+        <About />
+        <Skills />
+        <Projects />
+        <Education />
+        <Contact />
+      </main>
       <footer className="footer"><span>© 2026 Sriram Bathini</span><span>Built with React &amp; care</span></footer>
       <PortfolioAssistant />
     </>
