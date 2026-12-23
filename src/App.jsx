@@ -149,19 +149,51 @@ function Skills() {
 
 function ProjectCard({ project, index }) {
   const isGitHubProject = project.github.startsWith('https://github.com/')
+  const openDetails = () => project.details && window.dispatchEvent(new CustomEvent('open-project-details', { detail: project }))
   return (
-    <motion.article {...reveal} transition={{ ...reveal.transition, delay: index * 0.09 }} className="project-card">
+    <motion.article
+      {...reveal}
+      transition={{ ...reveal.transition, delay: index * 0.09 }}
+      className={`project-card ${project.major ? 'project-card-major' : ''}`}
+      onClick={openDetails}
+      onKeyDown={(event) => {
+        if (project.details && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault()
+          openDetails()
+        }
+      }}
+      role={project.details ? 'button' : undefined}
+      tabIndex={project.details ? 0 : undefined}
+      aria-label={project.details ? `View details for ${project.title}` : undefined}
+    >
       <div className="project-preview">
-        <div className={`preview-art preview-${index + 1}`}><div className="preview-window"><div className="window-bar"><span /><span /><span /></div><div className="window-content"><div className="window-sidebar" /><div className="window-main"><span /><span /><span /></div></div></div></div>
-        {isGitHubProject && <span className="placeholder-badge">Live project</span>}
+        {project.preview ? (
+          <div className="clipboard-preview">
+            <div className="clipboard-preview-glow" />
+            <img src={project.preview} alt={`${project.title} preview`} />
+            <div className="clipboard-preview-window">
+              <div className="clipboard-preview-sidebar"><span /><span /><span /><span /></div>
+              <div className="clipboard-preview-content">
+                <div className="clipboard-preview-search" />
+                <div className="clipboard-preview-cards"><span /><span /><span /></div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className={`preview-art preview-${index + 1}`}><div className="preview-window"><div className="window-bar"><span /><span /><span /></div><div className="window-content"><div className="window-sidebar" /><div className="window-main"><span /><span /><span /></div></div></div></div>
+        )}
+        {project.major ? <span className="major-badge">Major Project</span> : isGitHubProject && <span className="placeholder-badge">Live project</span>}
       </div>
       <div className="project-copy">
-        <div className="project-number">0{index + 1}</div><h3>{project.title}</h3><p>{project.description}</p>
+        <div className="project-number">0{index + 1}</div>
+        {project.category && <span className="project-category">{project.category}</span>}
+        <h3>{project.title}</h3><p>{project.description}</p>
         <div className="project-tech">{project.technologies.map((technology) => <span key={technology}>{technology}</span>)}</div>
         <div className="project-actions">
-          <a href={project.github} target="_blank" rel="noopener noreferrer"><Code2 size={16} /> GitHub</a>
+          {project.details && <button type="button" className="details-button" onClick={(event) => { event.stopPropagation(); openDetails() }}>View Details <ArrowRight size={16} /></button>}
+          <a href={project.github} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()}><Code2 size={16} /> GitHub Source Code</a>
           {project.demo ? (
-            <a href={project.demo} target="_blank" rel="noopener noreferrer">Live Demo <ExternalLink size={16} /></a>
+            <a href={project.demo} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()}><ExternalLink size={16} /> Live Demo</a>
           ) : (
             <span className="deployment-pending">Live demo pending</span>
           )}
@@ -171,12 +203,70 @@ function ProjectCard({ project, index }) {
   )
 }
 
-function Projects() {
+function ProjectDetails({ project, onClose }) {
+  if (!project) return null
+  const details = project.details
   return (
-    <section className="section" id="projects">
-      <motion.div {...reveal} className="section-heading project-heading"><div><h2>Selected work,<br /><span>built with intent.</span></h2></div><p>Practical applications focused on usability, functionality, and real-world workflows.</p></motion.div>
-      <div className="projects-grid">{projects.map((project, index) => <ProjectCard key={project.title} project={project} index={index} />)}</div>
-    </section>
+    <motion.div className="project-modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <motion.article className="project-modal" role="dialog" aria-modal="true" aria-labelledby="project-details-title" initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 18, scale: 0.98 }} transition={{ duration: 0.28 }}>
+        <header className="project-modal-header">
+          <div><span className="modal-eyebrow">Major Project</span><h2 id="project-details-title">{project.title}</h2></div>
+          <button type="button" onClick={onClose} aria-label="Close project details"><X /></button>
+        </header>
+        <div className="project-modal-body">
+          <section className="detail-hero">
+            <img src={project.preview} alt={`${project.title} logo`} />
+            <div><span>Project Overview</span><p>{details.overview}</p></div>
+          </section>
+          <div className="detail-grid">
+            <section><h3>Problem Statement</h3><p>{details.problem}</p></section>
+            <section><h3>Proposed Solution</h3><p>{details.solution}</p></section>
+          </div>
+          <section><h3>Key Features</h3><div className="detail-feature-grid">{details.features.map((feature) => <div key={feature}><Sparkles size={15} />{feature}</div>)}</div></section>
+          <section><h3>Technologies Used</h3><div className="detail-tech">{details.technologies.map((technology) => <span key={technology}>{technology}</span>)}</div></section>
+          <section><h3>Architecture</h3><p>{details.architecture}</p></section>
+          <section><h3>Challenges Faced</h3><ul className="detail-list">{details.challenges.map((challenge) => <li key={challenge}>{challenge}</li>)}</ul></section>
+          <section><h3>Screenshots</h3><div className="detail-screenshots">{details.screenshots.map((screenshot, index) => (
+            <div className="detail-screenshot" key={screenshot.title}>
+              <div className={`detail-mock detail-mock-${index + 1}`}><div className="mock-sidebar"><span /><span /><span /></div><div className="mock-main"><div /><div /><div /></div></div>
+              <strong>{screenshot.title}</strong><p>{screenshot.caption}</p>
+            </div>
+          ))}</div></section>
+          <section><h3>Future Improvements</h3><ul className="detail-list">{details.future.map((item) => <li key={item}>{item}</li>)}</ul></section>
+          <div className="project-modal-actions">
+            <a className="button button-primary" href={project.demo} target="_blank" rel="noopener noreferrer"><ExternalLink size={17} /> Live Demo</a>
+            <a className="button button-secondary" href={project.github} target="_blank" rel="noopener noreferrer"><Code2 size={17} /> Source Code</a>
+          </div>
+        </div>
+      </motion.article>
+    </motion.div>
+  )
+}
+
+function Projects() {
+  const [selectedProject, setSelectedProject] = useState(null)
+  useEffect(() => {
+    const openDetails = (event) => setSelectedProject(event.detail)
+    const closeOnEscape = (event) => event.key === 'Escape' && setSelectedProject(null)
+    window.addEventListener('open-project-details', openDetails)
+    window.addEventListener('keydown', closeOnEscape)
+    return () => {
+      window.removeEventListener('open-project-details', openDetails)
+      window.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [])
+  useEffect(() => {
+    document.body.classList.toggle('modal-open', Boolean(selectedProject))
+    return () => document.body.classList.remove('modal-open')
+  }, [selectedProject])
+  return (
+    <>
+      <section className="section" id="projects">
+        <motion.div {...reveal} className="section-heading project-heading"><div><h2>Selected work,<br /><span>built with intent.</span></h2></div><p>Practical applications focused on usability, functionality, and real-world workflows.</p></motion.div>
+        <div className="projects-grid">{projects.map((project, index) => <ProjectCard key={project.title} project={project} index={index} />)}</div>
+      </section>
+      <AnimatePresence>{selectedProject && <ProjectDetails project={selectedProject} onClose={() => setSelectedProject(null)} />}</AnimatePresence>
+    </>
   )
 }
 
